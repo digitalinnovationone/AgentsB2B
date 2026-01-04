@@ -1,0 +1,82 @@
+sources:
+  postgres-azure:
+    kind: postgres
+    host: db-racewell-dev-002.postgres.database.azure.com
+    port: 5432
+    database: agents_db
+    user: admracewell
+    password: FCnS)rr3unVh-94pV]/~5l
+
+tools:
+  list-all-products-available:
+    kind: postgres-sql
+    source: postgres-azure
+    description: Lists all products in the inventory.
+    statement: SELECT nome, categoria, preco, status_ativo, total_stock 
+              FROM produto where status_ativo = 'True';
+  search-products-by-name:
+    kind: postgres-sql
+    description: Searches for products by name.
+    source: postgres-azure
+    parameters:
+      - name: name
+        type: string
+        description: The name of the product.
+    statement: SELECT nome, categoria, preco, status_ativo, total_stock 
+              FROM produto 
+              WHERE UPPER(nome) ILIKE '%' || UPPER($1) || '%'
+              AND status_ativo = 'True';
+  insert-product-on-sale:
+    kind: postgres-sql
+    description: Inserts a new product into the inventory.
+    source: postgres-azure
+    parameters:
+      - name: id_produto
+        type: float
+        description: The ID of the product.
+      - name: quantidade
+        type: float
+        description: The quantity of the product to insert.
+      - name: valor_unitario
+        type: float
+        description: The unit price of the product.
+      - name: canal_venda
+        type: string
+        description: The sales channel.
+      - name: cliente_id
+        type: string
+        description: The ID of the client.
+    statement: INSERT INTO venda 
+              (id_produto, quantidade, valor_unitario, canal_venda, cliente_id) 
+              VALUES ($1, $2, $3, $4, $5) RETURNING id_venda;
+  insert-feedback-sale:
+    kind: postgres-sql
+    description: Inserts feedback for a sale.
+    source: postgres-azure
+    parameters:
+      - name: id_venda
+        type: float
+        description: The ID of the sale.
+      - name: comentario
+        type: string
+        description: The feedback text.
+      - name: rating
+        type: float
+        description: The rating given by the client.
+      - name: id_cliente
+        type: string
+        description: The ID of the client.
+    statement: INSERT INTO feedback_venda 
+              (id_venda, comentario, rating, id_cliente) 
+              VALUES ($1, $2, $3, $4) RETURNING id_feedback;
+
+toolsets:
+  product-tools:
+    - list-all-products-available
+    - search-products-by-name
+    - insert-product-on-sale
+    - insert-feedback-sale
+
+
+
+  
